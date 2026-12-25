@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: front
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: front
+    {{- include "hr-platform.commonLabels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.front.replicas }}
+  selector:
+    matchLabels:
+      app: front
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: front
+    spec:
+      {{- include "hr-platform.imagePullSecrets" . | nindent 6 }}
+      {{- include "hr-platform.podAntiAffinity" "front" | nindent 6 }}
+      containers:
+        - name: front
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.front.imageName }}:{{ .Values.global.imageTag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.front.port }}
+          env:
+            # L'image front est un build de production (next start)
+            - name: NODE_ENV
+              value: "production"
+          envFrom:
+            - configMapRef:
+                name: hr-config
+          readinessProbe:
+            httpGet:
+              path: /
+              port: {{ .Values.front.port }}
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /
+              port: {{ .Values.front.port }}
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 10
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.front.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: front
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: front
+    {{- include "hr-platform.commonLabels" . | nindent 4 }}
+spec:
+  type: {{ .Values.front.serviceType }}
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800
+  selector:
+    app: front
+  ports:
+    - name: http
+      port: {{ .Values.front.port }}
+      targetPort: {{ .Values.front.port }}
+      {{- if eq .Values.front.serviceType "NodePort" }}
+      nodePort: {{ .Values.front.nodePort }}
+      {{- end }}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulation du trafic | TWEE RECRU</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="top"><strong>TWEE RECRU</strong>
+  <nav aria-label="Documentation"><a href="index.html" aria-current="page">Simulation du trafic</a><a href="reference.html">Référence des API</a></nav>
+</header>
+<main class="page">
+  <div class="intro"><h1>Suivez une requête à travers la plateforme</h1>
+  <p>Choisissez une situation. Chaque message affiche son contenu, son rôle et la route correspondante dans la référence.</p></div>
+  <div class="board">
+    <div class="scenarios" id="scenarios" role="group" aria-label="Situations"></div>
+    <div class="stage">
+      <svg id="map" viewBox="0 0 1240 680" role="img" aria-label="Plan des services et des messages échangés"></svg>
+      <div class="player">
+        <button id="play" type="button">Lecture</button>
+        <button id="prev" type="button">Précédent</button><button id="next" type="button">Suivant</button>
+        <div class="scrub"><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position dans la simulation"></div>
+        <label>Vitesse <select id="speed"><option value=".5">0,5</option><option value="1" selected>1</option><option value="2">2</option></select></label>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <aside class="message"><div class="now" id="now"></div><ol class="steps" id="steps"></ol></aside>
+  </div>
+  <p class="sources">Il s'agit d'une simulation : aucun appel réel n'est envoyé et les durées sont ralenties. Les scores, les temps de réponse et les nombres de répliques indiqués ont été mesurés sur le cluster de test, avec un candidat fictif.</p>
+</main>
+<script src="traffic.js"></script>
+</body>
+</html>

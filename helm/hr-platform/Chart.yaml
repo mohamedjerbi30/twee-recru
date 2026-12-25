@@ -1,0 +1,6 @@
+apiVersion: v2
+name: hr-platform
+description: Helm chart for TWEE RECRU - AI Recruitment Platform (Auth, Core, AI Agent, Frontend, Gateway, Redis)
+type: application
+version: 1.0.0
+appVersion: "1.2.0"

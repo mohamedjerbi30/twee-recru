@@ -1,0 +1,153 @@
+{{- if .Values.dapr.enabled }}
+{{- $ns := .Release.Namespace }}
+# Broker d'evenements (Redis Streams)
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: hr-pubsub
+  namespace: {{ $ns }}
+  annotations:
+    # Cree avant les pods : un sidecar ne lit ces reglages qu'a son demarrage
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  type: pubsub.redis
+  version: v1
+  metadata:
+    - name: redisHost
+      value: "redis:{{ .Values.redis.port }}"
+    - name: redisPassword
+      value: ""
+scopes:
+  - core-service
+  - ai-agent-service
+---
+# Etat partage entre les replicas de l'IA : liens d'entretien deja utilises
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: hr-state
+  namespace: {{ $ns }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  type: state.redis
+  version: v1
+  metadata:
+    - name: redisHost
+      value: "redis:{{ .Values.redis.port }}"
+    - name: redisPassword
+      value: ""
+scopes:
+  - ai-agent-service
+---
+# L'IA publie "interview.completed", Core s'y abonne
+apiVersion: dapr.io/v2alpha1
+kind: Subscription
+metadata:
+  name: interview-completed
+  namespace: {{ $ns }}
+  annotations:
+    # Cree avant les pods : un sidecar ne lit ces reglages qu'a son demarrage
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  pubsubname: hr-pubsub
+  topic: interview.completed
+  routes:
+    default: /dapr/events/interview-completed
+  deadLetterTopic: interview.completed.dead
+scopes:
+  - core-service
+---
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata:
+  name: hr-resiliency
+  namespace: {{ $ns }}
+  annotations:
+    # Cree avant les pods : un sidecar ne lit ces reglages qu'a son demarrage
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  policies:
+    timeouts:
+      aiCall: 60s
+    retries:
+      aiRetry:
+        policy: exponential
+        maxInterval: 10s
+        maxRetries: 3
+        matching:
+          httpStatusCodes: "429,500-599"
+      eventRetry:
+        policy: constant
+        duration: 5s
+        maxRetries: 10
+    circuitBreakers:
+      aiBreaker:
+        maxRequests: 1
+        interval: 60s
+        timeout: 30s
+        trip: consecutiveFailures >= 5
+  targets:
+    apps:
+      ai-agent-service:
+        timeout: aiCall
+        retry: aiRetry
+        circuitBreaker: aiBreaker
+    components:
+      hr-pubsub:
+        outbound:
+          retry: eventRetry
+        inbound:
+          retry: eventRetry
+---
+# Seul Core peut appeler l'IA, et uniquement pour l'analyse de CV
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: ai-agent-service-config
+  namespace: {{ $ns }}
+  annotations:
+    # Cree avant les pods : un sidecar ne lit ces reglages qu'a son demarrage
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  accessControl:
+    defaultAction: deny
+    trustDomain: {{ .Values.dapr.trustDomain | quote }}
+    policies:
+      - appId: core-service
+        defaultAction: deny
+        trustDomain: {{ .Values.dapr.trustDomain | quote }}
+        namespace: {{ $ns | quote }}
+        operations:
+          - name: /ai/analyze-cv
+            httpVerb: ["POST"]
+            action: allow
+  tracing:
+    samplingRate: {{ .Values.dapr.tracing.samplingRate | quote }}
+    zipkin:
+      endpointAddress: "http://zipkin.{{ $ns }}.svc.cluster.local:9411/api/v2/spans"
+---
+# Aucun service n'appelle Core par invocation Dapr
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: core-service-config
+  namespace: {{ $ns }}
+  annotations:
+    # Cree avant les pods : un sidecar ne lit ces reglages qu'a son demarrage
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  accessControl:
+    defaultAction: deny
+    trustDomain: {{ .Values.dapr.trustDomain | quote }}
+  tracing:
+    samplingRate: {{ .Values.dapr.tracing.samplingRate | quote }}
+    zipkin:
+      endpointAddress: "http://zipkin.{{ $ns }}.svc.cluster.local:9411/api/v2/spans"
+{{- end }}

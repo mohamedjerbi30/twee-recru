@@ -1,0 +1,8 @@
+# HTTPS (Let's Encrypt) in front of the gateway (30080) and the frontend (30100)
+twee-recru.IP-AVEC-TIRETS.sslip.io {
+	encode gzip
+	header Strict-Transport-Security max-age=86400
+	@api path /api/* /ai/* /health
+	reverse_proxy @api 127.0.0.1:30080
+	reverse_proxy 127.0.0.1:30100
+}

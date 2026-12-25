@@ -1,0 +1,47 @@
+{{- if .Values.coreService.hpa.enabled }}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: core-service-hpa
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "hr-platform.commonLabels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: core-service
+  minReplicas: {{ .Values.coreService.hpa.minReplicas }}
+  maxReplicas: {{ .Values.coreService.hpa.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.coreService.hpa.targetCPUUtilizationPercentage }}
+---
+{{- end }}
+{{- if .Values.aiAgentService.hpa.enabled }}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ai-agent-service-hpa
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "hr-platform.commonLabels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ai-agent-service
+  minReplicas: {{ .Values.aiAgentService.hpa.minReplicas }}
+  maxReplicas: {{ .Values.aiAgentService.hpa.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.aiAgentService.hpa.targetCPUUtilizationPercentage }}
+{{- end }}

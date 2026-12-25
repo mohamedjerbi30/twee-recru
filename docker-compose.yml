@@ -1,0 +1,190 @@
+services:
+  # Redis Cache (using AWS Mirror for reliability)
+  redis:
+    image: public.ecr.aws/docker/library/redis:7-alpine
+    container_name: hr-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - hr-network
+
+  # Auth Service (Existing)
+  auth-service:
+    build:
+      context: ./back
+      dockerfile: Dockerfile
+    container_name: hr-auth-service
+    restart: unless-stopped
+    ports:
+      - "${AUTH_HOST_PORT:-5000}:5000"
+    environment:
+      NODE_ENV: development
+      PORT: 5000
+      MONGO_URI: ${MONGO_URI}
+      MONGODB_URI: ${MONGODB_URI:-${MONGO_URI}}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      ALLOW_PUBLIC_REGISTRATION: ${ALLOW_PUBLIC_REGISTRATION:-false}
+      EMAIL_USER: ${EMAIL_USER}
+      EMAIL_PASS: ${EMAIL_PASS}
+      FRONTEND_URL: http://localhost:${FRONT_HOST_PORT:-3000},http://localhost:3000
+    depends_on:
+      - redis
+    volumes:
+      - ./back:/app
+      - /app/node_modules
+    networks:
+      - hr-network
+
+  # Core Service (New)
+  core-service:
+    build:
+      context: ./core-service
+      dockerfile: Dockerfile
+    container_name: hr-core-service
+    restart: unless-stopped
+    ports:
+      - "${CORE_HOST_PORT:-3005}:3005"
+    environment:
+      NODE_ENV: development
+      PORT: 3005
+      MONGO_URI: ${MONGO_URI}
+      MONGODB_URI: ${MONGODB_URI:-${MONGO_URI}}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_WEBHOOK_TOKEN: ${INTERNAL_WEBHOOK_TOKEN}
+      AUTH_SERVICE_URL: http://auth-service:5000
+      AI_AGENT_SERVICE_URL: http://ai-agent-service:3004
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      EMAIL_FROM: ${EMAIL_FROM:-HR Platform <noreply@hr-platform.tn>}
+      FRONTEND_URL: http://localhost:${FRONT_HOST_PORT:-3000}
+    depends_on:
+      - redis
+      - auth-service
+    volumes:
+      - ./core-service:/app
+      - /app/node_modules
+    networks:
+      - hr-network
+
+  # AI Agent Service (New)
+  ai-agent-service:
+    build:
+      context: ./ai-agent-service
+      dockerfile: Dockerfile
+    container_name: hr-ai-agent-service
+    restart: unless-stopped
+    ports:
+      - "${AI_AGENT_HOST_PORT:-3004}:3004"
+    environment:
+      ENVIRONMENT: development
+      PORT: 3004
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+      CORE_SERVICE_URL: http://core-service:3005
+      AUTH_SERVICE_URL: http://auth-service:5000
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_WEBHOOK_TOKEN: ${INTERNAL_WEBHOOK_TOKEN}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY}
+      DEEPGRAM_VERSION: ${DEEPGRAM_VERSION:-v2}
+      DEEPGRAM_MODEL: ${DEEPGRAM_MODEL:-flux-general-en}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      ALLOWED_ORIGINS: ${AI_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost}
+    depends_on:
+      - redis
+    volumes:
+      - ./ai-agent-service:/app
+    networks:
+      - hr-network
+
+  # Frontend (New)
+  front:
+    build:
+      context: ./front
+      dockerfile: Dockerfile
+      target: dev  # hot reload locally; CI/CD builds the optimized "prod" target
+    container_name: hr-front
+    restart: unless-stopped
+    ports:
+      - "${FRONT_HOST_PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+      - NEXT_PUBLIC_CORE_API_URL=${NEXT_PUBLIC_CORE_API_URL}
+    volumes:
+      - ./front:/app
+      - /app/node_modules
+      - /app/.next
+    networks:
+      - hr-network
+
+  # Nginx Gateway
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: hr-gateway
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_HTTP_HOST_PORT:-80}:80"
+      - "${GATEWAY_HTTPS_HOST_PORT:-443}:443"
+    depends_on:
+      - auth-service
+      - core-service
+      - ai-agent-service
+      - front
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - hr-network
+
+  # Monitoring: Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: hr-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    ports:
+      - "9090:9090"
+    networks:
+      - hr-network
+
+  # Monitoring: Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: hr-grafana
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}  # set GRAFANA_ADMIN_PASSWORD in .env
+    volumes:
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - hr-network
+
+networks:
+  hr-network:
+    driver: bridge
+
+volumes:
+  redis_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local

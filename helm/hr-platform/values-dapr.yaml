@@ -1,0 +1,6 @@
+# Active Dapr : invocation Core -> IA, pub/sub, resilience, controle d'acces et traces Zipkin
+# Prerequis : helm upgrade --install dapr dapr/dapr -n dapr-system --create-namespace --wait
+# Usage: helm upgrade --install hr-platform ./helm/hr-platform -n hr-platform -f ./helm/hr-platform/values-dapr.yaml
+
+dapr:
+  enabled: true

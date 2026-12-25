@@ -1,0 +1,44 @@
+# Dependency directories
+node_modules/
+venv/
+.venv/
+env/
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+# Build outputs
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+# OS files
+.DS_Store
+Thumbs.db
+*.pem
+# IDEs and editors
+.idea/
+.vscode/
+*.swp
+*.swo
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+# Local planning / audit notes
+plan.md
+audit.md
+
+# Local helper binaries & Kubernetes real secrets
+tools/
+k8s/02-secret.yaml
+k8s/*secret*.yaml
+!k8s/*.example
+
+# Uploaded files (personal data)
+uploads/

@@ -1,0 +1,15 @@
+==========================================================
+  TWEE RECRU (hr-platform) deploye avec Helm !
+==========================================================
+Release   : {{ .Release.Name }} (revision {{ .Release.Revision }})
+Namespace : {{ .Release.Namespace }}
+
+Acces local (cluster kind) :
+  - Frontend    : http://localhost:3100
+  - API Gateway : http://localhost:9080/health
+
+Commandes utiles :
+  helm list -n {{ .Release.Namespace }}
+  helm history {{ .Release.Name }} -n {{ .Release.Namespace }}
+  kubectl get pods -n {{ .Release.Namespace }} -o wide
+  helm rollback {{ .Release.Name }} 1 -n {{ .Release.Namespace }}

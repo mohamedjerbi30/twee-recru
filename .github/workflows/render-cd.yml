@@ -1,0 +1,64 @@
+name: Render CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-render:
+    name: Trigger Render Deploy Hooks
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        (
+          github.event.workflow_run.head_branch == 'main'
+        )
+      )
+    steps:
+      - name: Validate deploy hooks are configured
+        id: validate
+        run: |
+          missing=0
+          [ -z "${{ secrets.RENDER_DEPLOY_HOOK_GATEWAY }}" ] && echo "Missing RENDER_DEPLOY_HOOK_GATEWAY" && missing=1
+          [ -z "${{ secrets.RENDER_DEPLOY_HOOK_AUTH }}" ] && echo "Missing RENDER_DEPLOY_HOOK_AUTH" && missing=1
+          [ -z "${{ secrets.RENDER_DEPLOY_HOOK_CORE }}" ] && echo "Missing RENDER_DEPLOY_HOOK_CORE" && missing=1
+          [ -z "${{ secrets.RENDER_DEPLOY_HOOK_AI }}" ] && echo "Missing RENDER_DEPLOY_HOOK_AI" && missing=1
+          [ -z "${{ secrets.RENDER_DEPLOY_HOOK_FRONT }}" ] && echo "Missing RENDER_DEPLOY_HOOK_FRONT" && missing=1
+          if [ "$missing" -eq 1 ]; then
+            echo "Render deploy hook secrets are not configured - skipping Render deployment."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger gateway deploy
+        if: steps.validate.outputs.ready == 'true'
+        run: curl --fail --silent --show-error -X POST "${{ secrets.RENDER_DEPLOY_HOOK_GATEWAY }}"
+
+      - name: Trigger auth-service deploy
+        if: steps.validate.outputs.ready == 'true'
+        run: curl --fail --silent --show-error -X POST "${{ secrets.RENDER_DEPLOY_HOOK_AUTH }}"
+
+      - name: Trigger core-service deploy
+        if: steps.validate.outputs.ready == 'true'
+        run: curl --fail --silent --show-error -X POST "${{ secrets.RENDER_DEPLOY_HOOK_CORE }}"
+
+      - name: Trigger ai-agent-service deploy
+        if: steps.validate.outputs.ready == 'true'
+        run: curl --fail --silent --show-error -X POST "${{ secrets.RENDER_DEPLOY_HOOK_AI }}"
+
+      - name: Trigger front deploy
+        if: steps.validate.outputs.ready == 'true'
+        run: curl --fail --silent --show-error -X POST "${{ secrets.RENDER_DEPLOY_HOOK_FRONT }}"

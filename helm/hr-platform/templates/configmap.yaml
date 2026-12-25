@@ -1,0 +1,55 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hr-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "hr-platform.commonLabels" . | nindent 4 }}
+data:
+  NODE_ENV: {{ .Values.config.nodeEnv | quote }}
+  ENVIRONMENT: {{ .Values.config.environment | quote }}
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+
+  REDIS_HOST: "redis"
+  REDIS_PORT: {{ .Values.redis.port | quote }}
+  REDIS_URL: "redis://redis:{{ .Values.redis.port }}"
+  AUTH_SERVICE_URL: "http://auth-service:{{ .Values.authService.port }}"
+  CORE_SERVICE_URL: "http://core-service:{{ .Values.coreService.port }}"
+  {{- if .Values.dapr.enabled }}
+  # Core -> IA passe par le sidecar Dapr (mTLS, retries, circuit breaker, traces)
+  AI_AGENT_SERVICE_URL: "http://localhost:3500/v1.0/invoke/ai-agent-service/method"
+  HTTP_CLIENT_TIMEOUT_MS: "240000"
+  DAPR_ENABLED: "true"
+  DAPR_PUBSUB_NAME: "hr-pubsub"
+  {{- else }}
+  AI_AGENT_SERVICE_URL: "http://ai-agent-service:{{ .Values.aiAgentService.port }}"
+  {{- end }}
+
+  FRONTEND_URL: {{ .Values.config.frontendUrl | quote }}
+  APP_NAME: {{ .Values.config.appName | quote }}
+  APP_URL: {{ .Values.config.appUrl | quote }}
+  NEXT_PUBLIC_API_URL: {{ .Values.config.nextPublicApiUrl | quote }}
+  NEXT_PUBLIC_CORE_API_URL: {{ .Values.config.nextPublicCoreApiUrl | quote }}
+  NEXT_PUBLIC_AI_API_URL: {{ .Values.config.nextPublicAiApiUrl | quote }}
+
+  SMTP_HOST: {{ .Values.config.smtpHost | quote }}
+  SMTP_PORT: {{ .Values.config.smtpPort | quote }}
+  SMTP_SECURE: {{ .Values.config.smtpSecure | quote }}
+  EMAIL_HOST: {{ .Values.config.smtpHost | quote }}
+  EMAIL_PORT: {{ .Values.config.smtpPort | quote }}
+
+  JWT_EXPIRES_IN: {{ .Values.config.jwtExpiresIn | quote }}
+  STORAGE_TYPE: {{ .Values.config.storageType | quote }}
+  GRIDFS_BUCKET_NAME: {{ .Values.config.gridfsBucketName | quote }}
+  RATE_LIMIT_WINDOW_MS: {{ .Values.config.rateLimitWindowMs | quote }}
+  RATE_LIMIT_MAX_REQUESTS: {{ .Values.config.rateLimitMaxRequests | quote }}
+
+  HOST: "0.0.0.0"
+  ALLOWED_ORIGINS: {{ .Values.config.aiAllowedOrigins | quote }}
+  GROQ_MODEL: {{ .Values.config.groqModel | quote }}
+  DEEPGRAM_VERSION: {{ .Values.config.deepgramVersion | quote }}
+  DEEPGRAM_MODEL: {{ .Values.config.deepgramModel | quote }}
+  SPACY_MODEL: {{ .Values.config.spacyModel | quote }}
+  INTERVIEW_MAX_QUESTIONS_EMBAUCHE: {{ .Values.config.interviewMaxQuestionsEmbauche | quote }}
+  INTERVIEW_MAX_QUESTIONS_STAGE: {{ .Values.config.interviewMaxQuestionsStage | quote }}
+  INTERVIEW_TOKEN_EXPIRY_HOURS: {{ .Values.config.interviewTokenExpiryHours | quote }}

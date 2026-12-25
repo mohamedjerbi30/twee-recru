@@ -1,0 +1,141 @@
+# Valeurs par defaut (cluster kind local : 1 Master + 2 Workers + 2 copies par service)
+
+global:
+  imageRegistry: ghcr.io/mohamed-hedi-khomssi
+  imageTag: latest
+  imagePullPolicy: IfNotPresent
+  secretName: hr-secrets
+  # Nom d'un imagePullSecret si les images GHCR sont privees en prod (laisser vide en local kind)
+  imagePullSecret: ""
+
+config:
+  nodeEnv: development
+  environment: development
+  logLevel: INFO
+  frontendUrl: "http://localhost:3100,http://localhost:3000"
+  aiAllowedOrigins: "http://localhost:3100,http://localhost:3000,http://localhost:9080"
+  coreFrontendUrl: "http://localhost:3100"
+  appName: "HR Platform"
+  appUrl: "http://localhost:9080"
+  nextPublicApiUrl: "http://localhost:9080/api"
+  nextPublicCoreApiUrl: "http://localhost:9080/api/v1"
+  nextPublicAiApiUrl: "http://localhost:9080/ai"
+  smtpHost: "smtp.gmail.com"
+  smtpPort: "587"
+  smtpSecure: "false"
+  jwtExpiresIn: "6h"
+  storageType: "gridfs"
+  gridfsBucketName: "uploads"
+  rateLimitWindowMs: "60000"
+  rateLimitMaxRequests: "100"
+  groqModel: "openai/gpt-oss-120b"
+  deepgramVersion: "v2"
+  deepgramModel: "nova-2"
+  spacyModel: "fr_core_news_md"
+  interviewMaxQuestionsEmbauche: "7"
+  interviewMaxQuestionsStage: "5"
+  interviewTokenExpiryHours: "48"
+
+redis:
+  enabled: true
+  image: public.ecr.aws/docker/library/redis:7-alpine
+  replicas: 1
+  port: 6379
+  persistence:
+    enabled: true
+    size: 1Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+authService:
+  imageName: pfa2-auth-service
+  replicas: 2
+  port: 5000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+coreService:
+  imageName: pfa2-core-service
+  replicas: 2
+  port: 3005
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+aiAgentService:
+  imageName: pfa2-ai-agent-service
+  replicas: 2
+  port: 3004
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+  resources:
+    requests:
+      cpu: 150m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+front:
+  imageName: pfa2-front
+  replicas: 2
+  port: 3000
+  serviceType: NodePort
+  nodePort: 30100
+  resources:
+    requests:
+      cpu: 150m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+gateway:
+  imageName: pfa2-gateway
+  replicas: 2
+  port: 80
+  serviceType: NodePort
+  nodePort: 30080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+monitoring:
+  # Activer une fois kube-prometheus-stack installe dans le cluster
+  serviceMonitor:
+    enabled: false
+    interval: 15s
+
+# Dapr (necessite le control plane Dapr dans le cluster). Activer avec values-dapr.yaml
+dapr:
+  enabled: false
+  trustDomain: public
+  tracing:
+    samplingRate: "1"
+    zipkinImage: openzipkin/zipkin-slim:3

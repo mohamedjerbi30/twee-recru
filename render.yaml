@@ -1,0 +1,158 @@
+services:
+  - type: web
+    name: pfa2-gateway
+    runtime: docker
+    dockerfilePath: ./gateway/Dockerfile
+    dockerContext: ./gateway
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+
+  - type: web
+    name: pfa2-auth-service
+    runtime: docker
+    dockerfilePath: ./back/Dockerfile
+    dockerContext: ./back
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: JWT_SECRET
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGO_URI
+        sync: false
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASS
+        sync: false
+
+  - type: web
+    name: pfa2-core-service
+    runtime: docker
+    dockerfilePath: ./core-service/Dockerfile
+    dockerContext: ./core-service
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3005
+      - key: JWT_SECRET
+        sync: false
+      - key: INTERNAL_WEBHOOK_TOKEN
+        sync: false
+      - key: MONGO_URI
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: AUTH_SERVICE_URL
+        sync: false
+      - key: AI_AGENT_SERVICE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: 587
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+
+  - type: web
+    name: pfa2-ai-agent-service
+    runtime: docker
+    dockerfilePath: ./ai-agent-service/Dockerfile
+    dockerContext: ./ai-agent-service
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: PORT
+        value: 3004
+      - key: JWT_SECRET
+        sync: false
+      - key: INTERNAL_WEBHOOK_TOKEN
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: DEEPGRAM_API_KEY
+        sync: false
+      - key: DEEPGRAM_VERSION
+        value: v2
+      - key: DEEPGRAM_MODEL
+        value: nova-2
+      - key: CORE_SERVICE_URL
+        sync: false
+      - key: AUTH_SERVICE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: REDIS_URL
+        sync: false
+
+  - type: web
+    name: pfa2-front
+    runtime: node
+    rootDir: front
+    plan: free
+    autoDeploy: true
+    buildCommand: npm install --legacy-peer-deps --include=dev && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_URL
+        sync: false
+      - key: NEXT_PUBLIC_CORE_API_URL
+        sync: false
+      - key: NEXT_PUBLIC_AI_WS_URL
+        sync: false
+
+  - type: web
+    name: pfa2-prometheus
+    runtime: docker
+    dockerfilePath: ./prometheus/Dockerfile # We'll need to create this
+    dockerContext: ./prometheus
+    plan: free
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: 9090
+
+  - type: web
+    name: pfa2-grafana
+    runtime: docker
+    dockerfilePath: ./grafana/Dockerfile # We'll need to create this
+    dockerContext: ./grafana
+    plan: free
+    autoDeploy: true
+    envVars:
+      - key: GF_SECURITY_ADMIN_PASSWORD
+        sync: false

@@ -1,0 +1,18 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: pfa2
+nodes:
+  # 1 Master (Control Plane) avec ports exposes vers Windows (localhost)
+  - role: control-plane
+    extraPortMappings:
+      # Nginx API Gateway : http://localhost:9080
+      - containerPort: 30080
+        hostPort: 9080
+        protocol: TCP
+      # Frontend Next.js : http://localhost:3100
+      - containerPort: 30100
+        hostPort: 3100
+        protocol: TCP
+  # 2 Workers pour executer les Pods et assurer la haute disponibilite (2 copies)
+  - role: worker
+  - role: worker

@@ -1,0 +1,14 @@
+{{- if .Values.monitoring.serviceMonitor.enabled }}
+# Charge automatiquement par le Grafana de kube-prometheus-stack
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: twee-recru-dashboard
+  namespace: {{ .Release.Namespace }}
+  labels:
+    grafana_dashboard: "1"
+    {{- include "hr-platform.commonLabels" . | nindent 4 }}
+data:
+  twee-recru.json: |
+{{ .Files.Get "dashboards/twee-recru.json" | indent 4 }}
+{{- end }}

@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-agent-service
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: ai-agent-service
+    {{- include "hr-platform.commonLabels" . | nindent 4 }}
+spec:
+  {{- if not .Values.aiAgentService.hpa.enabled }}
+  replicas: {{ .Values.aiAgentService.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      app: ai-agent-service
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: ai-agent-service
+      {{- if .Values.dapr.enabled }}
+      annotations:
+        {{- include "hr-platform.daprAnnotations" (dict "app" "ai-agent-service" "port" .Values.aiAgentService.port "root" .) | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- include "hr-platform.imagePullSecrets" . | nindent 6 }}
+      {{- include "hr-platform.podAntiAffinity" "ai-agent-service" | nindent 6 }}
+      containers:
+        - name: ai-agent-service
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.aiAgentService.imageName }}:{{ .Values.global.imageTag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.aiAgentService.port }}
+          env:
+            - name: PORT
+              value: {{ .Values.aiAgentService.port | quote }}
+          envFrom:
+            - configMapRef:
+                name: hr-config
+            - secretRef:
+                name: {{ .Values.global.secretName }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.aiAgentService.port }}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.aiAgentService.port }}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.aiAgentService.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-agent-service
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: ai-agent-service
+    {{- include "hr-platform.commonLabels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app: ai-agent-service
+  ports:
+    - name: http
+      port: {{ .Values.aiAgentService.port }}
+      targetPort: {{ .Values.aiAgentService.port }}

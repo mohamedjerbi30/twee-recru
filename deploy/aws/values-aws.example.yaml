@@ -1,0 +1,12 @@
+global: {imageTag: aws}
+config:
+  nodeEnv: production
+  environment: production
+  frontendUrl: "https://twee-recru.IP-AVEC-TIRETS.sslip.io"
+  aiAllowedOrigins: "https://twee-recru.IP-AVEC-TIRETS.sslip.io"
+  coreFrontendUrl: "https://twee-recru.IP-AVEC-TIRETS.sslip.io"
+  appUrl: "https://twee-recru.IP-AVEC-TIRETS.sslip.io"
+  nextPublicApiUrl: "https://twee-recru.IP-AVEC-TIRETS.sslip.io/api"
+  nextPublicCoreApiUrl: "https://twee-recru.IP-AVEC-TIRETS.sslip.io/api/v1"
+  nextPublicAiApiUrl: "https://twee-recru.IP-AVEC-TIRETS.sslip.io/ai"
+  rateLimitMaxRequests: "1000"

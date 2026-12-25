@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: test-mongo}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 2Gi}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: test-mongo}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: test-mongo}}
+  template:
+    metadata: {labels: {app: test-mongo}}
+    spec:
+      containers:
+        - name: mongo
+          image: public.ecr.aws/docker/library/mongo:7
+          args: ["--wiredTigerCacheSizeGB", "0.25"]
+          ports: [{containerPort: 27017}]
+          volumeMounts: [{name: data, mountPath: /data/db}]
+      volumes: [{name: data, persistentVolumeClaim: {claimName: test-mongo}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: test-mongo}
+spec: {selector: {app: test-mongo}, ports: [{port: 27017}]}

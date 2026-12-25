@@ -1,0 +1,21 @@
+# Exemple d'override pour environnement DEV leger (1 copie par service)
+# Usage: helm upgrade --install hr-platform ./helm/hr-platform -n hr-platform -f ./helm/hr-platform/values-dev.yaml
+
+authService:
+  replicas: 1
+
+coreService:
+  replicas: 1
+  hpa:
+    enabled: false
+
+aiAgentService:
+  replicas: 1
+  hpa:
+    enabled: false
+
+front:
+  replicas: 1
+
+gateway:
+  replicas: 1

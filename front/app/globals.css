@@ -1,0 +1,259 @@
+@import "tailwindcss";
+
+/* ============================================
+   TWEE RECRU - Charte Graphique
+   ============================================
+   Couleurs:
+   - #1988A7 (Primaire - Teal)
+   - #B91633 (Secondaire - Rouge)
+   - #272727 (Texte & Structure - Gris foncé)
+   - Blanc
+   Police: Montserrat
+   ============================================ */
+
+:root {
+  /* Couleurs de marque - Charte #176783 / #AE1831 */
+  --primary: #176783;
+  --primary-light: #1d82a5;
+  --primary-dark: #0f4f65;
+  --secondary: #AE1831;
+  --secondary-light: #cc1e3a;
+  --secondary-dark: #8a1326;
+  --dark: #272727;
+  --dark-light: #3a3a3a;
+  
+  /* Couleurs de fond */
+  --background: #f9fafb;
+  --foreground: #272727;
+  
+  /* Couleurs utilitaires */
+  --success: #10b981;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --info: #1988A7;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
+  --color-dark: var(--dark);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ============================================
+   ANIMATIONS PERSONNALISÉES
+   ============================================ */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.6s ease-out;
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.5s ease-out;
+}
+
+.animate-scale-in {
+  animation: scale-in 0.4s ease-out;
+}
+
+/* ============================================
+   SCROLLBAR PERSONNALISÉE
+   ============================================ */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--primary), var(--primary-dark));
+  border-radius: 5px;
+  transition: background 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--primary-light), var(--primary));
+}
+
+/* ============================================
+   TRANSITIONS FLUIDES
+   ============================================ */
+
+* {
+  transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow, transform;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 200ms;
+}
+
+/* ============================================
+   EFFETS HOVER GLOBAUX
+   ============================================ */
+
+button, a {
+  cursor: pointer;
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+/* ============================================
+   OMBRES PERSONNALISÉES
+   ============================================ */
+
+.shadow-brand {
+  box-shadow: 0 4px 6px -1px rgba(23, 103, 131, 0.1), 
+              0 2px 4px -1px rgba(23, 103, 131, 0.06);
+}
+
+.shadow-brand-lg {
+  box-shadow: 0 10px 15px -3px rgba(23, 103, 131, 0.15), 
+              0 4px 6px -2px rgba(23, 103, 131, 0.1);
+}
+
+.shadow-brand-xl {
+  box-shadow: 0 20px 25px -5px rgba(23, 103, 131, 0.15), 
+              0 10px 10px -5px rgba(23, 103, 131, 0.08);
+}
+
+/* ============================================
+   UTILITAIRES
+   ============================================ */
+
+.bg-gradient-primary {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+}
+
+.bg-gradient-secondary {
+  background: linear-gradient(135deg, var(--secondary) 0%, var(--secondary-dark) 100%);
+}
+
+.text-primary {
+  color: var(--primary);
+}
+
+.text-secondary {
+  color: var(--secondary);
+}
+
+.border-primary {
+  border-color: var(--primary);
+}
+
+.hover-lift {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px -10px rgba(23, 103, 131, 0.3);
+}
+
+/* ============================================
+   SIDEBAR LAYOUT
+   ============================================ */
+
+.sidebar-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  width: 260px;
+  background: linear-gradient(180deg, #0f4f65 0%, #176783 60%, #1d82a5 100%);
+  z-index: 40;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-panel.collapsed {
+  transform: translateX(-260px);
+}
+
+.sidebar-main {
+  margin-left: 260px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background: #f1f5f9;
+}
+
+.sidebar-main.expanded {
+  margin-left: 0;
+}
+
+.dashboard-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 64px;
+  background: white;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  padding: 0 1.5rem;
+  gap: 1rem;
+  box-shadow: 0 1px 4px rgba(23, 103, 131, 0.08);
+}

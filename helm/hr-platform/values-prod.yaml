@@ -1,0 +1,37 @@
+# Exemple d'override pour environnement PRODUCTION (3 copies par service, monitoring actif)
+# Usage: helm upgrade --install hr-platform ./helm/hr-platform -n hr-platform -f ./helm/hr-platform/values-prod.yaml
+
+global:
+  imagePullPolicy: Always
+  imagePullSecret: ghcr-secret
+
+config:
+  nodeEnv: production
+  environment: production
+
+authService:
+  replicas: 3
+
+coreService:
+  replicas: 3
+  hpa:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 8
+
+aiAgentService:
+  replicas: 2
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+
+front:
+  replicas: 3
+
+gateway:
+  replicas: 3
+
+monitoring:
+  serviceMonitor:
+    enabled: true

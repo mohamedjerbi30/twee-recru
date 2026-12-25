@@ -1,0 +1,44 @@
+{{- if .Values.monitoring.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: hr-platform-metrics
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "hr-platform.commonLabels" . | nindent 4 }}
+spec:
+  selector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - auth-service
+          - core-service
+          - ai-agent-service
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: {{ .Values.monitoring.serviceMonitor.interval }}
+{{- if .Values.dapr.enabled }}
+---
+# Metriques des sidecars Dapr (invocation, pub/sub, resilience)
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: dapr-sidecars
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "hr-platform.commonLabels" . | nindent 4 }}
+spec:
+  selector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - core-service
+          - ai-agent-service
+  podMetricsEndpoints:
+    - port: dapr-metrics
+      interval: {{ .Values.monitoring.serviceMonitor.interval }}
+{{- end }}
+{{- end }}

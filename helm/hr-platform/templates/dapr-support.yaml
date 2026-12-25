@@ -1,0 +1,63 @@
+{{- if .Values.dapr.enabled }}
+{{- $ns := .Release.Namespace }}
+{{- $existing := lookup "v1" "Secret" $ns "dapr-app-token" }}
+# Jeton prouvant a l'application que l'appel vient bien de son sidecar (genere une seule fois)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: dapr-app-token
+  namespace: {{ $ns }}
+  labels:
+    {{- include "hr-platform.commonLabels" . | nindent 4 }}
+type: Opaque
+data:
+  token: {{ if $existing }}{{ index $existing.data "token" }}{{ else }}{{ randAlphaNum 40 | b64enc }}{{ end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zipkin
+  namespace: {{ $ns }}
+  labels:
+    app: zipkin
+    {{- include "hr-platform.commonLabels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: zipkin
+  template:
+    metadata:
+      labels:
+        app: zipkin
+    spec:
+      containers:
+        - name: zipkin
+          image: {{ .Values.dapr.tracing.zipkinImage }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9411
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9411
+            initialDelaySeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: zipkin
+  namespace: {{ $ns }}
+spec:
+  selector:
+    app: zipkin
+  ports:
+    - port: 9411
+      targetPort: 9411
+{{- end }}

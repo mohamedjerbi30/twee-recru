@@ -1,0 +1,35 @@
+# FastAPI framework
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0
+python-multipart>=0.0.9
+pydantic>=2.7.0
+pydantic-settings>=2.2.1
+
+# Authentication
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+
+# AI/ML - GroqCloud
+groq>=0.11.0
+
+# PDF processing
+pdfplumber>=0.11.0
+PyPDF2>=3.0.1
+
+# NLP - spaCy for French NER
+spacy>=3.7.2
+
+# HTTP client
+httpx>=0.28.1
+deepgram-sdk>=3.7.6
+
+# Utils
+python-dotenv>=1.0.0
+redis>=5.0.0
+websockets>=13.0.0
+
+# Monitoring
+prometheus-fastapi-instrumentator>=7.0.0
+
+# Logging
+structlog>=24.1.0

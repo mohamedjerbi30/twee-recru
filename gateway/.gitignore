@@ -1,0 +1,8 @@
+# Nginx related (if any logs or temporary files)
+logs/
+*.log
+access.log
+error.log
+# Common OS files
+.DS_Store
+Thumbs.db
